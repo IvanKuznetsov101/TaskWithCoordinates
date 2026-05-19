@@ -11,8 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.taskwithcoordinatesapp.Utils.TimeUtils
 import com.example.taskwithcoordinatesapp.model.TaskItem
+import com.example.taskwithcoordinatesapp.utils.TimeUtils
 
 @Composable
 fun TaskCard(
@@ -39,7 +39,8 @@ fun TaskCard(
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(text = task.description)
-            Text(text = TimeUtils.formatDateTime(task.dateTimeMillis), style = MaterialTheme.typography.bodySmall)
+            Text(text = TimeUtils.formatDateTime(task.datetime), style = MaterialTheme.typography.bodySmall)
+            Text(text = "Updated at: " + TimeUtils.formatDateTime(task.updatedAt), style = MaterialTheme.typography.bodySmall)
             Spacer(modifier = Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
                 Column {

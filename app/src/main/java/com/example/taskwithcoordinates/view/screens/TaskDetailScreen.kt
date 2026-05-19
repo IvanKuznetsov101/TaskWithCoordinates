@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.taskwithcoordinatesapp.Utils.TimeUtils
+import com.example.taskwithcoordinatesapp.utils.TimeUtils
 import com.example.taskwithcoordinatesapp.viewmodel.TaskViewModel
 import java.util.Calendar
 import java.util.UUID
@@ -35,8 +35,13 @@ fun TaskDetailScreen(
     var errorText by remember { mutableStateOf<String?>(null) }
 
     val calendar = remember { Calendar.getInstance() }
+
     var selectedDateTimeMillis by remember {
-        mutableLongStateOf(currentTask?.dateTimeMillis ?: System.currentTimeMillis())
+        mutableLongStateOf(TimeUtils.isoStringToMillis(currentTask?.datetime))
+    }
+
+    LaunchedEffect(selectedDateTimeMillis) {
+        calendar.timeInMillis = selectedDateTimeMillis
     }
 
     val timePickerDialog = TimePickerDialog(context, { _, hour, minute ->
@@ -66,7 +71,9 @@ fun TaskDetailScreen(
             OutlinedTextField(value = longitudeText, onValueChange = { longitudeText = it }, label = { Text("Longitude") }, modifier = Modifier.weight(1f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), shape = RoundedCornerShape(32.dp))
         }
 
-        Button(onClick = { datePickerDialog.show() }, modifier = Modifier.fillMaxWidth()) { Text(TimeUtils.formatDateTime(selectedDateTimeMillis)) }
+        Button(onClick = { datePickerDialog.show() }, modifier = Modifier.fillMaxWidth()) {
+            Text(TimeUtils.formatDateTime(TimeUtils.millisToIsoString(selectedDateTimeMillis)))
+        }
 
         errorText?.let { Text(text = it, color = MaterialTheme.colorScheme.error) }
         Spacer(modifier = Modifier.weight(1f))
@@ -85,11 +92,14 @@ fun TaskDetailScreen(
                         lon == null || lon !in -180.0..180.0 -> errorText = "Incorrect longitude"
                         else -> {
                             errorText = null
+
+                            val isoDateTimeString = TimeUtils.millisToIsoString(selectedDateTimeMillis)
+
                             val msg = if (currentTask == null) {
-                                viewModel.addTask(title, description, selectedDateTimeMillis, lat, lon)
+                                viewModel.addTask(title, description, isoDateTimeString, lat, lon)
                                 "Task created"
                             } else {
-                                viewModel.updateTask(currentTask.id, title, description, selectedDateTimeMillis, lat, lon)
+                                viewModel.updateTask(currentTask.id, title, description, isoDateTimeString, lat, lon)
                                 "Task updated"
                             }
                             onBack(msg)

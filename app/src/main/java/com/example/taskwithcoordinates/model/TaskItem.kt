@@ -6,8 +6,9 @@ data class TaskItem(
     val id: UUID,
     val title: String,
     val description: String,
-    val dateTimeMillis: Long,
+    val datetime: String,
     val latitude: Double,
     val longitude: Double,
+    val updatedAt: String?,
     val isCompleted: Boolean = false
 )

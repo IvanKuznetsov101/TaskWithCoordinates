@@ -59,9 +59,7 @@ class MainActivity : ComponentActivity() {
                             taskId = args.taskId,
                             viewModel = viewModel,
                             onBack = { message ->
-                                if (message != null) {
-                                    navController.previousBackStackEntry?.savedStateHandle?.set("snackbar_msg", message)
-                                }
+                                navController.previousBackStackEntry?.savedStateHandle?.set("snackbar_msg", message)
                                 navController.popBackStack()
                             }
                         )
