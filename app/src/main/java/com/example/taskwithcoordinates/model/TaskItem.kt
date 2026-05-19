@@ -8,5 +8,6 @@ data class TaskItem(
     val description: String,
     val dateTimeMillis: Long,
     val latitude: Double,
-    val longitude: Double
+    val longitude: Double,
+    val isCompleted: Boolean = false
 )
