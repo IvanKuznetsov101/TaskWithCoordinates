@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.taskwithcoordinates.view.components.LocationTrackerWidget
 import com.example.taskwithcoordinatesapp.view.components.TaskCard
 import com.example.taskwithcoordinatesapp.viewmodel.FilterStatus
 import com.example.taskwithcoordinatesapp.viewmodel.SortOrder
@@ -60,7 +61,9 @@ fun TaskListScreen(
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -71,7 +74,9 @@ fun TaskListScreen(
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 var expandedFilter by remember { mutableStateOf(false) }
@@ -105,6 +110,7 @@ fun TaskListScreen(
                         )
                     }
                 }
+                LocationTrackerWidget()
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -115,7 +121,9 @@ fun TaskListScreen(
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(tasks, key = { it.id }) { task ->
