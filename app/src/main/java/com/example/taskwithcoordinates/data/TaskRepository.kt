@@ -1,57 +1,30 @@
 package com.example.taskwithcoordinates.data
 
-import android.content.Context
+
 import com.example.taskwithcoordinatesapp.model.TaskItem
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
-import androidx.core.content.edit
-import com.example.taskwithcoordinates.data.api.RetrofitClient
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.example.taskwithcoordinates.data.api.TaskApiService
+import com.example.taskwithcoordinates.data.local.TaskDao
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class TaskRepository(context: Context) {
+@Singleton
+class TaskRepository @Inject constructor(
+    private val taskDao: TaskDao,
+    private val apiService: TaskApiService
+) {
+    fun getAllTasksFlow(): Flow<List<TaskItem>> = taskDao.getAllTasks()
 
-    private val sharedPrefs = context.getSharedPreferences("tasks_storage",
-        Context.MODE_PRIVATE)
-    private val gson = Gson()
-    private val key = "tasks_list"
-    private val apiService = RetrofitClient.apiService
+    suspend fun addTask(task: TaskItem) = taskDao.insertTask(task)
 
-    fun getTasks(): List<TaskItem> {
-        val json = sharedPrefs.getString(key, null) ?: return emptyList()
-        val type = object : TypeToken<List<TaskItem>>() {}.type
-        return gson.fromJson(json, type) ?: emptyList()
-    }
+    suspend fun updateTask(task: TaskItem) = taskDao.updateTask(task)
 
-    fun addTask(task: TaskItem) {
-        val currentTasks = getTasks().toMutableList()
-        currentTasks.add(task)
-        saveToPrefs(currentTasks)
-    }
+    suspend fun deleteTask(task: TaskItem) = taskDao.deleteTask(task)
 
-    fun updateTask(task: TaskItem) {
-        val currentTasks = getTasks().toMutableList()
-        val index = currentTasks.indexOfFirst { it.id == task.id }
-        if (index != -1) {
-            currentTasks[index] = task
-            saveToPrefs(currentTasks)
-        }
-    }
-
-    fun deleteTask(task: TaskItem) {
-        val currentTasks = getTasks().toMutableList()
-        currentTasks.removeAll { it.id == task.id }
-        saveToPrefs(currentTasks)
-    }
-
-    fun saveToPrefs(tasks: List<TaskItem>) {
-        val json = gson.toJson(tasks)
-        sharedPrefs.edit { putString(key, json) }
-    }
-    suspend fun fetchAndMergeRemoteTasks() = withContext(Dispatchers.IO) {
+    suspend fun fetchAndMergeRemoteTasks() {
         val remoteTasks = apiService.fetchRemoteTasks().tasks
-
-        val localTasks = getTasks()
+        val localTasks = taskDao.getAllTasks().first()
         val localTasksMap = localTasks.associateBy { it.id }
 
         val mergedTasks = remoteTasks.map { remoteTask ->
@@ -59,16 +32,12 @@ class TaskRepository(context: Context) {
             if (localCopy != null) {
                 remoteTask.copy(
                     isCompleted = localCopy.isCompleted,
-                    updatedAt = localCopy.updatedAt)
+                    updatedAt = localCopy.updatedAt
+                )
             } else {
                 remoteTask
             }
-        }.toMutableList()
-
-        val remoteIds = remoteTasks.map { it.id }.toSet()
-        val purelyLocalTasks = localTasks.filter { it.id !in remoteIds }
-        mergedTasks.addAll(purelyLocalTasks)
-
-        saveToPrefs(mergedTasks)
+        }
+        taskDao.insertTasks(mergedTasks)
     }
 }

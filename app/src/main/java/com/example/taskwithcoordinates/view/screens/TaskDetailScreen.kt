@@ -24,21 +24,33 @@ fun TaskDetailScreen(
 ) {
     val context = LocalContext.current
 
-    val currentTask = remember(taskId) {
-        taskId?.let { viewModel.tasks.find { task -> task.id == UUID.fromString(it) } }
+    val tasks by viewModel.tasks.collectAsState()
+
+    val currentTask = remember(taskId, tasks) {
+        taskId?.let { id -> tasks.find { it.id == UUID.fromString(id) } }
     }
 
-    var title by remember { mutableStateOf(currentTask?.title ?: "") }
-    var description by remember { mutableStateOf(currentTask?.description ?: "") }
-    var latitudeText by remember { mutableStateOf(currentTask?.latitude?.toString() ?: "") }
-    var longitudeText by remember { mutableStateOf(currentTask?.longitude?.toString() ?: "") }
+    var title by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var latitudeText by remember { mutableStateOf("") }
+    var longitudeText by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
+    var selectedDateTimeMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    var isInitialized by remember { mutableStateOf(false) }
+
+    LaunchedEffect(currentTask) {
+        if (currentTask != null && !isInitialized) {
+            title = currentTask.title
+            description = currentTask.description
+            latitudeText = currentTask.latitude.toString()
+            longitudeText = currentTask.longitude.toString()
+            selectedDateTimeMillis = TimeUtils.isoStringToMillis(currentTask.datetime)
+            isInitialized = true
+        }
+    }
 
     val calendar = remember { Calendar.getInstance() }
-
-    var selectedDateTimeMillis by remember {
-        mutableLongStateOf(TimeUtils.isoStringToMillis(currentTask?.datetime))
-    }
 
     LaunchedEffect(selectedDateTimeMillis) {
         calendar.timeInMillis = selectedDateTimeMillis
@@ -61,7 +73,7 @@ fun TaskDetailScreen(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(text = if (currentTask == null) "Create task" else "Edit task", style = MaterialTheme.typography.headlineMedium)
+        Text(text = if (taskId == null) "Create task" else "Edit task", style = MaterialTheme.typography.headlineMedium)
 
         OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(32.dp))
         OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Description") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(32.dp))
@@ -95,11 +107,11 @@ fun TaskDetailScreen(
 
                             val isoDateTimeString = TimeUtils.millisToIsoString(selectedDateTimeMillis)
 
-                            val msg = if (currentTask == null) {
+                            val msg = if (taskId == null) {
                                 viewModel.addTask(title, description, isoDateTimeString, lat, lon)
                                 "Task created"
                             } else {
-                                viewModel.updateTask(currentTask.id, title, description, isoDateTimeString, lat, lon)
+                                viewModel.updateTask(UUID.fromString(taskId), title, description, isoDateTimeString, lat, lon)
                                 "Task updated"
                             }
                             onBack(msg)
